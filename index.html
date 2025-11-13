@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Abror — Клиенты</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f7fb;color:#222;line-height:1.4;-webkit-font-smoothing:antialiased;}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;background:#2b6cb0;color:#fff;position:sticky;top:0;z-index:50;}
+header h1{margin:0;font-size:18px;font-weight:700;}
+.btn{background:#fff;color:#2b6cb0;border:none;padding:8px 12px;border-radius:8px;font-weight:700;cursor:pointer;font-size:14px;}
+.btn:active{transform:scale(.995);}
+.btn:hover{background:#eef2ff;}
+main{padding:18px;max-width:1100px;margin:0 auto;}
+h2{text-align:center;margin:6px 0 18px 0;font-size:20px;}
+.client-card{background:#fff;border-radius:10px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,0.06);transition:transform .12s ease,box-shadow .12s ease;position:relative;display:flex;flex-direction:column;gap:6px;}
+.client-card:hover{transform:translateY(-3px);box-shadow:0 6px 18px rgba(0,0,0,0.08);}
+.client-card p{margin:0;font-size:14px}
+.client-card b{font-size:15px}
+.card-meta{color:#666;font-size:13px}
+.card-actions{display:flex;gap:6px;margin-top:8px;}
+.card-actions button{border:none;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:700;}
+.btn-edit{background:#ffd966;color:#222;}
+.btn-delete{background:#f56565;color:#fff;}
+#profitWrapper{margin-top:18px;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+#profitToggle{width:100%;max-width:360px;text-align:center;cursor:pointer;background:#2b6cb0;color:#fff;padding:10px 12px;border-radius:10px;font-weight:700;}
+#profitContent{width:100%;max-width:360px;margin-top:6px;padding:10px;background:#fff;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,0.06);display:none;}
+#profitContent label{display:block;margin-bottom:8px;font-weight:600;}
+#profitValue{font-weight:800;font-size:16px;text-align:right;}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,0.5);display:none;align-items:center;justify-content:center;z-index:200;padding:18px;overflow:auto;}
+.modal{background:#fff;padding:18px;border-radius:12px;width:100%;max-width:520px;box-shadow:0 6px 30px rgba(0,0,0,0.18);max-height:92vh;overflow:auto;}
+.modal h3{text-align:center;margin-top:0;margin-bottom:12px}
+.field{margin-bottom:10px;display:flex;flex-direction:column}
+.field label{font-weight:700;margin-bottom:6px;font-size:13px}
+.field input, .field textarea, .field select{padding:10px;border-radius:8px;border:1px solid #d1d5db;font-size:15px;outline:none;}
+.field textarea{resize:vertical;min-height:56px;}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+.btn-secondary{background:#eef2ff;color:#111;padding:8px 12px;border-radius:8px;border:none}
+.details p{margin:6px 0;font-size:14px}
+#noClientsMsg{text-align:center;color:#6b7280;margin-top:8px;}
+@media (max-width:720px){
+  main{padding:12px}
+  .modal{max-width:100%; border-radius:10px; padding:14px; height:94vh; max-height:94vh}
+  .modal-bg{align-items:flex-end;padding:0}
+  .card-actions{flex-direction:row;justify-content:flex-end;margin-top:6px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Abror — Клиенты</h1>
+  <button class="btn" id="openModalBtn">Создать клиента</button>
+</header>
+
+<main>
+  <h2>История клиентов</h2>
+  <div id="clientList"></div>
+  <p id="noClientsMsg" style="display:none">Пока нет сохранённых клиентов.</p>
+
+  <div id="profitWrapper">
+    <div id="profitToggle">Общая прибыль (нажмите для просмотра)</div>
+    <div id="profitContent">
+      <label for="profitFilter">Фильтр прибыли</label>
+      <select id="profitFilter">
+        <option value="all">Все</option>
+        <option value="day">Сегодня</option>
+        <option value="month">Этот месяц</option>
+      </select>
+      <div id="profitValue" style="margin-top:10px">0 so'm</div>
+    </div>
+  </div>
+</main>
+
+<div class="modal-bg" id="modalBg" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h3 id="modalTitle">Создать клиента</h3>
+    <form id="clientForm">
+      <div class="field"><label>Имя</label><input id="name" type="text" required /></div>
+      <div class="field"><label>Фамилия</label><input id="surname" type="text" required /></div>
+      <div class="field"><label>Телефон</label><input id="phone" type="tel" required /></div>
+      <div class="field"><label>Марка</label><input id="brand" type="text" required /></div>
+      <div class="field"><label>Проблема</label><textarea id="problem" required></textarea></div>
+      <div class="field"><label>Сумма (so'm)</label><input id="sum" type="number" min="0" required /></div>
+      <div class="field"><label>Расход (so'm)</label><input id="expense" type="number" min="0" required /></div>
+      <div class="field"><label>IMEI 1</label><input id="imei1" /></div>
+      <div class="field"><label>IMEI 2</label><input id="imei2" /></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="cancelBtn">Отмена</button>
+        <button type="submit" class="btn" id="saveBtn">Сохранить</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-bg" id="detailsBg" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h3>Информация о клиенте</h3>
+    <div class="details" id="detailsContent"></div>
+    <div class="modal-actions">
+      <button class="btn-secondary" id="closeDetailsBtn">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY='abror_clients_mobile_v7';
+let editIndex=null;
+
+const openModalBtn=document.getElementById('openModalBtn');
+const modalBg=document.getElementById('modalBg');
+const cancelBtn=document.getElementById('cancelBtn');
+const clientForm=document.getElementById('clientForm');
+const clientList=document.getElementById('clientList');
+const noClientsMsg=document.getElementById('noClientsMsg');
+const modalTitle=document.getElementById('modalTitle');
+const profitToggle=document.getElementById('profitToggle');
+const profitContent=document.getElementById('profitContent');
+const profitFilter=document.getElementById('profitFilter');
+const profitValue=document.getElementById('profitValue');
+const detailsBg=document.getElementById('detailsBg');
+const detailsContent=document.getElementById('detailsContent');
+const closeDetailsBtn=document.getElementById('closeDetailsBtn');
+
+function readClients(){const d=localStorage.getItem(STORAGE_KEY);return d?JSON.parse(d):[];}
+function writeClients(arr){localStorage.setItem(STORAGE_KEY,JSON.stringify(arr));}
+function escapeHtml(str){if(!str&&str!==0)return'';return String(str).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+function formatDateForDisplay(iso){try{return new Date(iso).toLocaleString();}catch(e){return iso;}}
+
+function renderClients(){
+  const arr=readClients();clientList.innerHTML='';
+  if(arr.length===0){noClientsMsg.style.display='block';updateProfit();return;}
+  noClientsMsg.style.display='none';
+  arr.forEach((c,i)=>{
+    const div=document.createElement('div');div.className='client-card';
+    div.innerHTML=`<p><b>${escapeHtml(c.name)} ${escapeHtml(c.surname)}</b></p>
+                   <p class="card-meta">Марка: ${escapeHtml(c.brand)}</p>
+                   <p class="card-meta">Телефон: ${escapeHtml(c.phone)}</p>
+                   <p class="card-meta"><small>${formatDateForDisplay(c.date)}</small></p>
+                   <div class="card-actions">
+                     <button class="btn-edit" data-index="${i}">Изменить</button>
+                     <button class="btn-delete" data-index="${i}">Удалить</button>
+                   </div>`;
+    div.addEventListener('click',e=>{if(e.target.closest('.btn-edit')||e.target.closest('.btn-delete'))return;openDetails(c);});
+    clientList.appendChild(div);
+  });
+  document.querySelectorAll('.btn-edit').forEach(btn=>btn.addEventListener('click',()=>startEdit(parseInt(btn.getAttribute('data-index'),10))));
+  document.querySelectorAll('.btn-delete').forEach(btn=>btn.addEventListener('click',()=>deleteClient(parseInt(btn.getAttribute('data-index'),10))));
+  updateProfit();
+}
+
+function openModal(){modalBg.style.display='flex';modalBg.setAttribute('aria-hidden','false');}
+function closeModal(){modalBg.style.display='none';modalBg.setAttribute('aria-hidden','true');clientForm.reset();editIndex=null;modalTitle.textContent="Создать клиента";}
+function openDetails(c){detailsContent.innerHTML=`
+<p><b>Имя:</b> ${escapeHtml(c.name)}</p>
+<p><b>Фамилия:</b> ${escapeHtml(c.surname)}</p>
+<p><b>Телефон:</b> ${escapeHtml(c.phone)}</p>
+<p><b>Марка:</b> ${escapeHtml(c.brand)}</p>
+<p><b>Проблема:</b> ${escapeHtml(c.problem)}</p>
+<p><b>IMEI 1:</b> ${escapeHtml(c.imei1||'')}</p>
+<p><b>IMEI 2:</b> ${escapeHtml(c.imei2||'')}</p>
+<p><b>Сумма:</b> ${(Number(c.sum)).toLocaleString()} so'm</p>
+<p><b>Расход:</b> ${(Number(c.expense)).toLocaleString()} so'm</p>
+<p><b>Прибыль:</b> ${(Number(c.sum)-Number(c.expense)).toLocaleString()} so'm</p>
+<p><b>Дата создания:</b> ${formatDateForDisplay(c.date)}</p>`;detailsBg.style.display='flex';detailsBg.setAttribute('aria-hidden','false');}
+function closeDetails(){detailsBg.style.display='none';detailsBg.setAttribute('aria-hidden','true');}
+
+function startEdit(idx){
+  const arr=readClients();const c=arr[idx];
+  document.getElementById('name').value=c.name;document.getElementById('surname').value=c.surname;
+  document.getElementById('phone').value=c.phone;document.getElementById('brand').value=c.brand;
+  document.getElementById('problem').value=c.problem;document.getElementById('sum').value=c.sum;
+  document.getElementById('expense').value=c.expense;document.getElementById('imei1').value=c.imei1||'';
+  document.getElementById('imei2').value=c.imei2||'';editIndex=idx;modalTitle.textContent="Редактировать клиента";openModal();
+}
+function deleteClient(idx){if(confirm("Вы точно хотите удалить этого клиента?")){const arr=readClients();arr.splice(idx,1);writeClients(arr);renderClients();}}
+
+clientForm.addEventListener('submit',e=>{e.preventDefault();
+const client={name:document.getElementById('name').value.trim(),surname:document.getElementById('surname').value.trim(),phone:document.getElementById('phone').value.trim(),brand:document.getElementById('brand').value.trim(),problem:document.getElementById('problem').value.trim(),sum:Number(document.getElementById('sum').value)||0,expense:Number(document.getElementById('expense').value)||0,imei1:document.getElementById('imei1').value.trim(),imei2:document.getElementById('imei2').value.trim(),date:new Date().toISOString()};
+
+const arr=readClients();
+if(editIndex!==null){arr[editIndex]=client;editIndex=null;modalTitle.textContent="Создать клиента";alert('Клиент успешно обновлён!');}else{arr.unshift(client);alert('Клиент успешно сохранён!');}
+writeClients(arr);renderClients();closeModal();});
+
+openModalBtn.addEventListener('click',openModal);
+cancelBtn.addEventListener('click',closeModal);
+modalBg.addEventListener('click',e=>{if(e.target===modalBg)closeModal();});
+closeDetailsBtn.addEventListener('click',closeDetails);
+detailsBg.addEventListener('click',e=>{if(e.target===detailsBg)closeDetails();});
+
+profitToggle.addEventListener('click',()=>{profitContent.style.display=(profitContent.style.display==='block'?'none':'block');updateProfit();});
+profitFilter.addEventListener('change',updateProfit);
+
+function updateProfit(){const arr=readClients();const filter=profitFilter.value;const now=new Date();let total=0;
+arr.forEach(c=>{const d=new Date(c.date);let include=false;if(filter==='all')include=true;else if(filter==='day')include=d.toDateString()===now.toDateString();else if(filter==='month')include=d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();if(include)total+=(Number(c.sum)-Number(c.expense));});
+profitValue.textContent=`${Number(total).toLocaleString()} so'm`;}
+
+// initial render
+document.addEventListener('DOMContentLoaded',renderClients);
+</script>
+</body>
+</html>
